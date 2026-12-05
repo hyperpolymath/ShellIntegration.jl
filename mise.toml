@@ -23,10 +23,10 @@ gnu-grep = "latest"
 # Common environment variables
 
 [tasks.build]
-run = "cargo build --release"
+run = "julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.build()'"
 
 [tasks.test]
-run = "cargo test"
+run = "julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.test()'"
 
 [tasks.lint]
 run = "bun install --frozen-lockfile && bunx --no-install --bun prettier --check ."
