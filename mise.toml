@@ -2,6 +2,7 @@
 # Language runtimes
 zig = "latest"
 bun = "latest"
+julia = "1.10"
 
 # Formatting & Linting
 shfmt = "latest"
