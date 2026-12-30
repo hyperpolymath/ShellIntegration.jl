@@ -2,11 +2,8 @@
 name = "ShellIntegration"
 uuid = "01a11d29-d88a-8008-a50a-9fff81f51eb4"
 authors = ["Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>"]
-version = "0.1.1"
+version = "0.2.0"
 license = "MPL-2.0"
-
-[deps]
-Libdl = "8f399da3-3557-5675-b5ff-fb832c97cbdb"
 
 [compat]
 julia = "1.10"

@@ -1,12 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 using Test
 
-# Include the source exactly once; sub-testsets below reuse .ShellIntegration
-# via relative lookup through the enclosing module scope (Main here) so they
-# must NOT re-include the source file.
-include(joinpath(@__DIR__, "..", "src", "ShellIntegration.jl"))
-using .ShellIntegration
-using .ShellIntegration: CAP_READ, CAP_EXEC
+using ShellIntegration
 
 @testset "ShellIntegration.jl" begin
 
@@ -106,5 +101,6 @@ using .ShellIntegration: CAP_READ, CAP_EXEC
     # E2E + property sub-testsets (do NOT re-include src here)
     include("e2e_test.jl")
     include("property_test.jl")
+    include("valence_test.jl")
 
 end

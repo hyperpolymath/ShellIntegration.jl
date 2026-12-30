@@ -7,7 +7,7 @@
 # `using .ShellIntegration` here — the parent scope already brings those in.
 
 using Test
-using .ShellIntegration
+using ShellIntegration
 
 @testset "E2E Pipeline Tests" begin
 

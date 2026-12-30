@@ -13,8 +13,8 @@ image:https://api.thegreenwebfoundation.org/greencheckimage/github.com[Green Web
 
 ShellIntegration.jl bridges Julia with the wider operating system. It provides:
 1.  **PowerShell Bridge**: Native execution of `pwsh` scripts for cross-platform admin tasks.
-2.  **Valence Shell**: A secure, capability-based shell environment for sensitive operations.
-3.  **Safety Wrappers**: Middleware to prevent accidental destructive commands.
+2.  **Valence Shell**: A small command shell limited by capabilities. No line reaches a system shell.
+3.  **Safety Wrappers**: `exec_safe` refuses common destructive commands. It guards against accidents, not attackers.
 
 == Quick Start
 
@@ -23,8 +23,38 @@ ShellIntegration.jl bridges Julia with the wider operating system. It provides:
 using ShellIntegration
 
 # Run a PowerShell command
+# (needs PowerShell, `pwsh`, to be installed)
 users = run_pwsh("Get-Process | Where-Object { \$_.CPU -gt 100 }")
 
-# Start a secure shell
+# Run one command that may only read, and only below one directory
+start_valence_shell(; capabilities=[CAP_READ], root=pwd(), input="ls")
+
+# Anything else is refused with an error
+# start_valence_shell(; capabilities=[CAP_READ], input="ls; touch x")
+
+# Start an interactive session (needs a terminal)
 start_valence_shell()
 ----
+
+== What Valence Limits
+
+[cols="1,3"]
+|===
+| Capability | Commands
+
+| `CAP_READ` | `cat`, `ls [-a1]`, `head [-n]`, `tail [-n]`, `wc`, `grep [-inrF]`, `find [PATH] [-name PATTERN]`
+| `CAP_WRITE` | `mkdir [-p]`, `touch`, `cp FILE TARGET`, `mv PATH TARGET`; these never overwrite
+| `CAP_NETWORK_OUT` | `curl [-I] [-L] URL`, `ping [-c]`, `dig NAME [TYPE]`, `nslookup NAME [SERVER]`
+| `CAP_NETWORK_IN` | `nc -l PORT`
+| `CAP_ENV` | `env`, `printenv [NAME]`
+| `CAP_EXEC` | any program, started directly; *no other limit is left*
+|===
+
+Pipes, redirection, `;`, `&&`, variables, wildcards and command substitution are
+refused. Quote these characters to use them as text. `/proc`, `/sys` and `/dev`
+are never available to file commands.
+
+Valence limits commands. It is not an operating system sandbox: it does not
+defend against another process changing links while a command runs, or against
+hard links that already point outside `root`. To run untrusted programs, use a
+container or a separate user account.
