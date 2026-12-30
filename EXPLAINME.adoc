@@ -12,9 +12,9 @@ and a precise description of what the safety layer actually enforces.
 ____
 ShellIntegration.jl bridges Julia with the wider operating system. It provides:
 (1) PowerShell Bridge — native execution of `pwsh` scripts for cross-platform
-admin tasks. (2) Valence Shell — a secure, capability-based shell environment for
-sensitive operations. (3) Safety Wrappers — middleware to prevent accidental
-destructive commands.
+admin tasks. (2) Valence Shell — a small command shell limited by capabilities; no
+line reaches a system shell. (3) Safety Wrappers — `exec_safe` refuses common
+destructive commands; it guards against accidents, not attackers.
 ____
 
 == What It Actually Does Today
@@ -40,19 +40,22 @@ other reasons).
 
 === Claim: Capability-based Valence shell restricting which commands are available
 
-*Fully implemented.* `start_valence_shell(; capabilities, prompt, timeout_seconds)`
-runs an interactive REPL with a six-capability enum (`CAP_READ`, `CAP_WRITE`,
-`CAP_NETWORK_OUT`, `CAP_NETWORK_IN`, `CAP_EXEC`, `CAP_ENV`). The `_has_capability`
-function classifies every command by its first token (executable name) against
-hardcoded sets — e.g., `cat`/`ls`/`grep`/`rg`/`sha256sum` require `CAP_READ`;
-`curl`/`wget`/`ssh`/`rsync` require `CAP_NETWORK_OUT`; anything not classified
-requires `CAP_EXEC`. The dangerous-pattern check runs unconditionally before the
-capability check, so no capability grants access to `rm -rf /`.
+*True for every capability except `CAP_EXEC`.* `src/valence.jl` parses each line
+itself (`_parse_line`) and refuses shell operators. The commands for `CAP_READ`,
+`CAP_WRITE` and `CAP_ENV` are Julia functions listed in `BUILTINS`, so no program
+is started. Each accepts only the options its handler names. Every path is
+resolved through all links and checked against `root` (`_existing`, `_new_path`).
+Network commands start one program with arguments built in `NETWORK_COMMANDS`.
 
-*Honest caveat:* The capability classification is static keyword matching. It does
-not sandbox the subprocess via kernel namespaces or seccomp; a `CAP_EXEC`-permitted
-process could spawn further shells. The safety guarantee is best-effort for
-interactive accidental misuse, not adversarial containment.
+Up to version 0.1.1 this claim was false. Only the first word of a line was
+checked, and the whole line then went to `sh -c`, so a session with only
+`CAP_READ` could write files.
+
+*Honest caveat:* `CAP_EXEC` runs any program, and that program can do anything the
+current user can. The dangerous-pattern list still applies to it, but only catches
+accidents. Valence is not an operating system sandbox: it uses no namespaces or
+seccomp, and does not defend against another process changing links while a command
+runs, or against hard links that already point outside `root`.
 
 === Claim: PowerShell Bridge
 
@@ -73,11 +76,12 @@ Critical path for `exec_safe`:
 
 Critical path for `start_valence_shell`:
 
-. Enters a timed REPL loop (default timeout 300s).
-. Reads a line from stdin.
-. Calls `_is_dangerous` unconditionally.
-. Calls `_has_capability(input, capabilities)` to check the first token.
-. If both pass, executes via `read(\`sh -c $input\`, String)` and prints stdout.
+. `_parse_line` splits the line into words, or refuses it.
+. `_execute` finds the command and the capability it needs, and refuses it if the
+  session does not have that capability.
+. A file or environment command runs in Julia. A network command, or any program
+  under `CAP_EXEC`, is started directly by `_run_program`, with no input, and is
+  stopped at the time limit.
 
 == Dogfooded Across The Account
 
@@ -113,10 +117,14 @@ Critical path for `start_valence_shell`:
 | Path | What's There
 
 | `src/ShellIntegration.jl`
-| Entire module (~270 lines): `Capability` enum (6 values); `DANGEROUS_PATTERNS`
-  constant (9 regexes); `run_pwsh`, `start_valence_shell`, `exec_safe` exports;
-  `_is_dangerous`, `_has_capability`, `_valence_help` internal helpers.
-  `_has_capability` classifies ~30 named executables into capability buckets.
+| Module and exports; `DANGEROUS_PATTERNS`; `run_pwsh`; `exec_safe`.
+
+| `src/valence.jl`
+| The Valence shell: `Capability` enum, line parser, path checks, commands.
+
+| `test/valence_test.jl`
+| Attempts to escape the shell: shell operators, links, `/proc`, option injection
+  and random lines, plus a comparison of the parser with `sh`.
 
 | `test/runtests.jl`
 | 8 testsets: `exec_safe` blocks `rm -rf /` with correct error message; allows

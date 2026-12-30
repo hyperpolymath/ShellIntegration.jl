@@ -1,0 +1,23 @@
+= Changelog
+
+== 0.2.0
+
+Security fix, with breaking changes. Up to 0.1.1, `start_valence_shell` checked only
+the first word of a line and then passed the whole line to `sh -c`. A session with
+only `CAP_READ` could write files and run programs.
+
+* Lines are no longer passed to a system shell. Pipes, redirection, `;`, `&&`,
+  variables, wildcards and command substitution are refused.
+* File and environment commands run inside Julia and accept only the options in
+  the README. `cp`, `mv` and `mkdir` never overwrite.
+* These commands now need `CAP_EXEC`: `rg`, `file`, `stat`, `du`, `df`, `less`,
+  `more`, `realpath`, `readlink`, `sha256sum`, `md5sum`, `tee`, `chmod`, `chown`,
+  `truncate`, `install`, `wget`, `host`, `traceroute`, `ssh`, `scp`, `rsync`,
+  `ncat`, `socat` and `export`.
+* `/proc`, `/sys` and `/dev` are not available to file commands.
+* New `root` argument: limits file commands to one directory.
+* `timeout_seconds` now also stops a program that is still running.
+* `Capability` and the `CAP_` names are exported.
+* The `caps` and `elapsed` words in interactive sessions are gone; `help` lists
+  what is allowed.
+* Removed the unused `Libdl` dependency.

@@ -7,7 +7,7 @@
 # `using .ShellIntegration` here.
 
 using Test
-using .ShellIntegration
+using ShellIntegration
 
 @testset "Property-Based Tests" begin
 
