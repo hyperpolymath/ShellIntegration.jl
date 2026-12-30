@@ -4,8 +4,11 @@ uuid = "01a11d29-d88a-8008-a50a-9fff81f51eb4"
 authors = ["Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>"]
 version = "0.2.0"
 license = "MPL-2.0"
+description = "Julia shell-integration layer: PowerShell invocation, a capability-limited Valence shell, and command-level guardrails for dangerous operations. Guardrails, not an operating-system isolation boundary."
 
 [compat]
+BenchmarkTools = "1"
+Test = "1"
 julia = "1.10"
 
 [extras]
